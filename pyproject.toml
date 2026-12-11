@@ -53,6 +53,7 @@ cli = [
 
 [dependency-groups]
 dev = [
+  "array-api-random>=1.1",
   "bempp-cl>=0.4.2",
   "joblib>=1.5.2",
   "kaleido>=1.1.0",

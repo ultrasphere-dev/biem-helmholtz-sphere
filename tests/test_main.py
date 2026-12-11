@@ -4,6 +4,7 @@ from sys import platform
 from typing import Any
 
 import array_api_extra as xpx
+import array_api_random as xpr
 import numpy as np
 import pytest
 from array_api._2024_12 import ArrayNamespaceFull
@@ -79,10 +80,15 @@ def test_match(
     if IS_CI:
         pytest.skip("Too heavy test for CI")
     dtype_complex = xp.result_type(dtype, xp.complex64)
-    k = xp.random.random_uniform(0.5, 2.0, (), device=device, dtype=dtype)
+    stream = xpr.RngStream(0)
+    k = xpr.uniform(stream(), (), low=0.5, high=2.0, xp=xp, device=device, dtype=dtype)
     for _ in range(100):
-        centers = xp.random.random_uniform(-1, 1, (n_spheres, 3), device=device, dtype=dtype)
-        radii = xp.random.random_uniform(0.1, 0.2, (n_spheres,), device=device, dtype=dtype)
+        centers = xpr.uniform(
+            stream(), (n_spheres, 3), low=-1, high=1, xp=xp, device=device, dtype=dtype
+        )
+        radii = xpr.uniform(
+            stream(), (n_spheres,), low=0.1, high=0.2, xp=xp, device=device, dtype=dtype
+        )
         no_touch = (
             xp.linalg.vector_norm(centers[:, None, :] - centers[None, :, :], axis=-1)
             >= (radii[:, None] + radii[None, :]) * 1.1
@@ -91,7 +97,7 @@ def test_match(
             break
     else:
         raise RuntimeError("Failed to generate non-overlapping spheres")
-    x = xp.random.random_uniform(-1, 1, (3, 100), device=device, dtype=dtype)
+    x = xpr.uniform(stream(), (3, 100), low=-1, high=1, xp=xp, device=device, dtype=dtype)
     x = x[
         :,
         (
