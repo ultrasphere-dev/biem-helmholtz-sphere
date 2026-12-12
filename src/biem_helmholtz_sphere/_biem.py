@@ -94,6 +94,10 @@ class BIEMKwargs(TypedDict):
     eta: NotRequired[Array]
     """The decoupling parameter, by default 1.
     [...]"""
+    alpha: NotRequired[Array | complex]
+    """The coefficient of the Dirichlet part of the boundary condition, by default 1.0."""
+    beta: NotRequired[Array | complex]
+    """The coefficient of the Neumann part of the boundary condition, by default 0.0."""
     kind: NotRequired[Literal["inner", "outer"]]
     """The kind of the scattering problem, by default "outer"."""
     force_matrix: NotRequired[bool]
@@ -266,20 +270,17 @@ def _check_biem_inputs[TSpherical, TCartesian](
     # check decoupling parameter
     if not xp.can_cast(eta.dtype, xp.float64):
         raise ValueError("The decoupling parameter must be real.")
-    if xp.any(eta == 0):
+    if xp.any((eta == 0) & (xp.imag(k) == 0)):
         warnings.warn(
-            "The solution may be incorrect"
-            "if k is an eigenvalue for laplacian"
-            "on the interior region with"
-            "Neumann boundary condition.",
+            "The solution may be incorrect if k is a real interior Neumann eigenvalue.",
             UserWarning,
             stacklevel=2,
         )
-    if xp.any(
-        ((not xp.can_cast(eta.dtype, xp.float64)) and xp.imag(k) < 0) | (eta * xp.real(k) < 0)
-    ):
+    if xp.any(eta * xp.real(k) * xp.imag(k) < 0):
         warnings.warn(
-            "The solution may be incorrectif not (Im k >= 0 and eta Re k >= 0).",
+            "The solution may have spurious interior eigenvalues because "
+            "eta * Re(k) * Im(k) < 0. Choose eta with the same sign as Re(k) * Im(k) "
+            "(e.g., eta < 0 in the right lower half-plane Re(k) > 0, Im(k) < 0).",
             UserWarning,
             stacklevel=2,
         )
@@ -517,9 +518,9 @@ def biem[TSpherical, TCartesian](
     \dlc_n (\rho) &:= i k^{d-1} \rho^{d-1} j_n' (k \rho) \\
     \blc_n (\rho, \eta) &:= \slc_n (\rho) - i \eta \dlc_n (\rho) \\
     A_{b,n,p,b',n',p'} &:= \blc_{n'} (\rho_{b'}, \eta) \times \begin{cases}
-    \delta_{n,n'} \delta_{p,p'} (\alpha h^{(1)}_n (k \rho_b) + \beta {h}^{(1)}_n (k \rho_b))
+    \delta_{n,n'} \delta_{p,p'} (\alpha h^{(1)}_n (k \rho_b) + \beta k {h}^{(1)'}_n (k \rho_b))
     & b = b' \\
-    (S|R)_{n',p',n,p} (c_b - c_b') (\alpha j_n (k \rho_b) + \beta j'_n (k \rho_b))
+    (S|R)_{n',p',n,p} (c_b - c_{b'}) (\alpha j_n (k \rho_b) + \beta k j'_n (k \rho_b))
     & b \neq b'
     \end{cases} \\
     f_{b,n,p} &:= - \int_{\partial B_b} u_{in} (x)
