@@ -292,7 +292,12 @@ def _check_biem_inputs[TSpherical, TCartesian](
         )
     try:
         xpx.broadcast_shapes(
-            k.shape, eta.shape, centers.shape[:-2], radii.shape[:-1], alpha.shape, beta.shape
+            k.shape,
+            eta.shape,
+            centers.shape[:-2],
+            radii.shape[:-1],
+            alpha.shape[:-1],
+            beta.shape[:-1],
         )
     except Exception as e:
         raise ValueError(
